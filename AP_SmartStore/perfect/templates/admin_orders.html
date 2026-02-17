@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Reports - Admin Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .report-container {
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin: 2rem;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        .report-filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #4CAF50;
+            background: white;
+            color: #4CAF50;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .date-inputs {
+            display: none;
+        }
+
+        .date-inputs.active {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .date-input {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .orders-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 2rem;
+        }
+
+        .orders-table th,
+        .orders-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .orders-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .total-section {
+            text-align: right;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-top: 2rem;
+        }
+
+        .total-amount {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #4CAF50;
+        }
+
+        .print-btn {
+            padding: 0.5rem 1rem;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .print-btn:hover {
+            background: #45a049;
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+            .report-container {
+                margin: 0;
+                box-shadow: none;
+            }
+        }
+
+        .company-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        .company-header h1 {
+            color: #4CAF50;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .company-header p {
+            color: #666;
+            margin: 0.2rem 0;
+        }
+
+        .report-type {
+            text-align: center;
+            margin-bottom: 2rem;
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+        }
+
+        .report-type h3 {
+            color: #333;
+            margin: 0;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="admin-header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-shopping-bag"></i>
+                Customer Orders
+            </div>
+            <div class="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <span class="admin-name">Welcome, {{ admin.username }}</span>
+                <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="admin-container">
+        <div class="admin-content">
+            <div class="report-container">
+                <div class="company-header">
+                    <h1>Shitole Grocery Store</h1>
+                    <p>123 Main Street, City Name</p>
+                    <p>Phone: +91 1234567890</p>
+                    <p>Email: contact@shitolegrocery.com</p>
+                </div>
+
+                <div class="report-type">
+                    <h3>
+                        {% if period == 'daily' %}
+                            Daily Report - {{ orders[0].order_date.split()[0] if orders }}
+                        {% elif period == 'weekly' %}
+                            Weekly Report - Last 7 Days
+                        {% elif period == 'monthly' %}
+                            Monthly Report - {{ orders[0].order_date.split()[0][:7] if orders }}
+                        {% else %}
+                            Custom Report ({{ start_date }} to {{ end_date }})
+                        {% endif %}
+                    </h3>
+                </div>
+
+                <div class="report-header">
+                    <h2>Order Reports</h2>
+                    <button class="print-btn no-print" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print Report
+                    </button>
+                </div>
+
+                <div class="report-filters no-print">
+                    <div class="filter-group">
+                        <button class="filter-btn active" data-period="daily">Daily</button>
+                        <button class="filter-btn" data-period="weekly">Weekly</button>
+                        <button class="filter-btn" data-period="monthly">Monthly</button>
+                        <button class="filter-btn" data-period="custom">Custom Range</button>
+                    </div>
+                    <div class="date-inputs" id="dateInputs">
+                        <input type="date" id="startDate" class="date-input">
+                        <input type="date" id="endDate" class="date-input">
+                        <button class="filter-btn" onclick="applyDateFilter()">Apply</button>
+                    </div>
+                </div>
+
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer Name</th>
+                            <th>Mobile</th>
+                            <th>Date & Time</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>#{{ order.order_id }}</td>
+                            <td>{{ order.customer_name }}</td>
+                            <td>{{ order.mobile }}</td>
+                            <td>{{ order.order_date }}</td>
+                            <td>₹{{ "%.2f"|format(order.total_amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <div class="total-section">
+                    <p>Total Orders: <strong>{{ orders|length }}</strong></p>
+                    <p class="total-amount">Total Amount: ₹{{ "%.2f"|format(total_amount) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const filterBtns = document.querySelectorAll('.filter-btn[data-period]');
+        const dateInputs = document.getElementById('dateInputs');
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Remove active class from all buttons
+                filterBtns.forEach(b => b.classList.remove('active'));
+                // Add active class to clicked button
+                this.classList.add('active');
+
+                // Show/hide date inputs for custom range
+                if (this.dataset.period === 'custom') {
+                    dateInputs.classList.add('active');
+                } else {
+                    dateInputs.classList.remove('active');
+                    // Make API call with selected period
+                    fetchOrders(this.dataset.period);
+                }
+            });
+        });
+
+        function applyDateFilter() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                return;
+            }
+
+            fetchOrders('custom', startDate, endDate);
+        }
+
+        function fetchOrders(period, startDate = null, endDate = null) {
+            let url = `/admin/orders?period=${period}`;
+            if (period === 'custom') {
+                url += `&start_date=${startDate}&end_date=${endDate}`;
+            }
+
+            window.location.href = url;
+        }
+
+        // Set default date range for custom filter (last 7 days)
+        const today = new Date();
+        const lastWeek = new Date(today.getTime() - (7 * 24 * 60 * 60 * 1000));
+        
+        document.getElementById('startDate').value = lastWeek.toISOString().split('T')[0];
+        document.getElementById('endDate').value = today.toISOString().split('T')[0];
+    </script>
+</body>
+</html> 

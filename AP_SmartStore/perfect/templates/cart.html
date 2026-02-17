@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - Fresh Market</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="main-header">
+        <nav class="navbar">
+            <a href="{{ url_for('home') }}" class="nav-brand">
+                <i class="fas fa-shopping-basket"></i>
+                Fresh Market
+            </a>
+            <div class="nav-menu">
+                <span class="user-name">Welcome, {{ user.fullname }}</span>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="cart-container">
+        <h1>Shopping Cart</h1>
+        
+        {% if cart %}
+        <div class="cart-items">
+            {% for product_id, item in cart.items() %}
+            <div class="cart-item" data-product-id="{{ product_id }}">
+                <div class="item-details">
+                    <h3>{{ item.name }}</h3>
+                    <p class="price">₹{{ "%.2f"|format(item.price) }}</p>
+                </div>
+                <div class="item-quantity">
+                    <button class="quantity-btn minus">-</button>
+                    <input type="number" value="{{ item.quantity }}" min="1" class="quantity-input">
+                    <button class="quantity-btn plus">+</button>
+                </div>
+                <div class="item-total">
+                    ₹{{ "%.2f"|format(item.price * item.quantity) }}
+                </div>
+                <button class="remove-item">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span class="subtotal">₹{{ "%.2f"|format(total) }}</span>
+            </div>
+            <div class="summary-row">
+                <span>Delivery:</span>
+                <span>₹50.00</span>
+            </div>
+            <div class="summary-row total">
+                <span>Total:</span>
+                <span class="total-amount">₹{{ "%.2f"|format(total + 50) }}</span>
+            </div>
+            <button class="checkout-btn">
+                <i class="fas fa-shopping-cart"></i>
+                Proceed to Checkout
+            </button>
+        </div>
+        {% else %}
+        <div class="empty-cart">
+            <i class="fas fa-shopping-cart"></i>
+            <h2>Your cart is empty</h2>
+            <p>Add some products to your cart and they will appear here</p>
+            <a href="{{ url_for('home') }}" class="continue-shopping">
+                Continue Shopping
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const quantityBtns = document.querySelectorAll('.quantity-btn');
+        const removeButtons = document.querySelectorAll('.remove-item');
+
+        quantityBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const item = this.closest('.cart-item');
+                const input = item.querySelector('.quantity-input');
+                const currentValue = parseInt(input.value);
+                
+                if (this.classList.contains('plus')) {
+                    input.value = currentValue + 1;
+                } else if (currentValue > 1) {
+                    input.value = currentValue - 1;
+                }
+                
+                updateCartItem(item, input.value);
+            });
+        });
+
+        removeButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const item = this.closest('.cart-item');
+                updateCartItem(item, 0);
+            });
+        });
+
+        function updateCartItem(item, quantity) {
+            const productId = item.dataset.productId;
+            
+            fetch('/update_cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity: quantity
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (quantity === 0) {
+                        item.remove();
+                    }
+                    document.querySelector('.subtotal').textContent = `₹${data.total.toFixed(2)}`;
+                    document.querySelector('.total-amount').textContent = `₹${(data.total + 50).toFixed(2)}`;
+                    
+                    if (data.cart_count === 0) {
+                        location.reload();
+                    }
+                }
+            });
+        }
+    });
+    </script>
+</body>
+</html> 

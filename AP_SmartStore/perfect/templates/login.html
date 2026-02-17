@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AP Smart Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* OTP Verification Modal */
+        .otp-modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .otp-modal.active {
+            display: flex;
+        }
+        
+        .otp-content {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 400px;
+            max-width: 90%;
+            text-align: center;
+        }
+        
+        .otp-content h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .otp-input {
+            display: flex;
+            justify-content: center;
+            margin: 25px 0;
+        }
+        
+        .otp-input input {
+            width: 45px;
+            height: 45px;
+            margin: 0 5px;
+            text-align: center;
+            font-size: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        
+        .otp-content p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .otp-actions {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .otp-actions button {
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .verify-btn {
+            background-color: #4CAF50;
+            color: white;
+            flex-grow: 1;
+        }
+        
+        .resend-btn {
+            background-color: transparent;
+            color: #4285F4;
+            text-decoration: underline;
+        }
+        
+        .timer {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .email-icon {
+            font-size: 40px;
+            color: #4285F4;
+            margin: 15px 0;
+        }
+        
+        #userEmail {
+            font-weight: bold;
+            word-break: break-all;
+        }
+        
+        .manual-otp-wrapper {
+            margin: 15px 0;
+        }
+        
+        .alert-box {
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 5px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            color: #856404;
+            text-align: center;
+        }
+        
+        .alert-box i {
+            margin-right: 5px;
+            color: #e0a800;
+        }
+        
+        .manual-otp {
+            font-weight: bold;
+            font-size: 22px;
+            color: #e0a800;
+            letter-spacing: 2px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        
+        .error-message {
+            color: #721c24;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            text-align: left;
+        }
+        
+        .troubleshooting {
+            text-align: left;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .troubleshooting ul {
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+        
+        .troubleshooting li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-wrapper">
+            <!-- Info Section -->
+            <div class="info-section">
+                <h2>Welcome to AP Grocery Store</h2>
+                <div class="features">
+                    <div class="feature-item">
+                        <i class="fas fa-carrot"></i>
+                        <h3>Fresh Food</h3>
+                        <p>100% Fresh and organic products directly from farms</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-headset"></i>
+                        <h3>24/7 Support</h3>
+                        <p>Round the clock customer support for your needs</p>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-truck"></i>
+                        <h3>Instant Delivery</h3>
+                        <p>Fast delivery to your doorstep within hours</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <div class="login-box">
+                <h1>Login</h1>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="fullname">
+                            <i class="fas fa-user"></i>
+                            Full Name
+                        </label>
+                        <input type="text" id="fullname" name="fullname" required 
+                               placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label for="mobile">
+                            <i class="fas fa-phone"></i>
+                            Mobile Number
+                        </label>
+                        <input type="tel" id="mobile" name="mobile" required 
+                               placeholder="Enter your mobile number" pattern="[0-9]{10}" 
+                               title="Please enter a valid 10-digit mobile number" maxlength="10">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">
+                            <i class="fas fa-envelope"></i>
+                            Email Address
+                        </label>
+                        <input type="email" id="email" name="email" required 
+                               placeholder="Enter your email address">
+                    </div>
+                    <button type="submit">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Get OTP
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- OTP Verification Modal -->
+    <div class="otp-modal" id="otpModal">
+        <div class="otp-content">
+            <h2>Verify Your Email</h2>
+            <p>We've sent a 6-digit OTP to your email <span id="userEmail"></span></p>
+            <div class="email-icon">
+                <i class="fas fa-envelope"></i>
+            </div>
+            
+            <!-- Display OTP for testing/manual entry -->
+            <div class="manual-otp-wrapper" id="manualOtpWrapper" style="display: none;">
+                <div class="alert-box">
+                    <p><i class="fas fa-exclamation-triangle"></i> Email delivery may have failed.</p>
+                    <p>Please check your email inbox or spam folder for the OTP.</p>
+                    <div id="emailErrorDetails" style="display: none;">
+                        <p class="error-message" id="errorMessage"></p>
+                        <div class="troubleshooting">
+                            <p><strong>Troubleshooting tips:</strong></p>
+                            <ul>
+                                <li>Check if the email address is correct</li>
+                                <li>Check your spam/junk folder</li>
+                                <li>Ensure the email server is not blocked</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="otp-input">
+                <input type="text" maxlength="1" id="otp1">
+                <input type="text" maxlength="1" id="otp2">
+                <input type="text" maxlength="1" id="otp3">
+                <input type="text" maxlength="1" id="otp4">
+                <input type="text" maxlength="1" id="otp5">
+                <input type="text" maxlength="1" id="otp6">
+            </div>
+            
+            <div class="otp-actions">
+                <button class="verify-btn" id="verifyOTP">Verify OTP</button>
+            </div>
+            <div class="resend-wrapper">
+                <div class="timer" id="otpTimer">Resend OTP in <span id="countdown">30</span>s</div>
+                <button class="resend-btn" id="resendOTP" disabled>Resend OTP</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // For OTP input behavior
+        const otpInputs = Array.from(document.querySelectorAll('.otp-input input'));
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('keyup', (e) => {
+                // Move to next input field if current field is filled
+                if (e.key >= '0' && e.key <= '9') {
+                    input.value = e.key;
+                    if (index < otpInputs.length - 1) {
+                        otpInputs[index + 1].focus();
+                    }
+                    e.preventDefault();
+                }
+                // Handle backspace
+                if (e.key === 'Backspace') {
+                    input.value = '';
+                    if (index > 0) {
+                        otpInputs[index - 1].focus();
+                    }
+                }
+            });
+        });
+
+        // Timer countdown for resend OTP
+        let timeLeft = 30;
+        let countdown;
+        
+        function startCountdown() {
+            const countdownEl = document.getElementById('countdown');
+            const resendBtn = document.getElementById('resendOTP');
+            
+            resendBtn.disabled = true;
+            timeLeft = 30;
+            countdownEl.textContent = timeLeft;
+            
+            clearInterval(countdown);
+            countdown = setInterval(() => {
+                timeLeft--;
+                countdownEl.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    resendBtn.disabled = false;
+                }
+            }, 1000);
+        }
+        
+        // Store user info for verification
+        let currentMobile = '';
+        let currentFullname = '';
+        let currentEmail = '';
+        
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            currentFullname = document.getElementById('fullname').value;
+            currentMobile = document.getElementById('mobile').value;
+            currentEmail = document.getElementById('email').value;
+            
+            // Validate mobile number is 10 digits
+            if (!/^\d{10}$/.test(currentMobile)) {
+                alert('Please enter a valid 10-digit mobile number');
+                return;
+            }
+            
+            // Validate email
+            if (!currentEmail || !currentEmail.includes('@')) {
+                alert('Please enter a valid email address');
+                return;
+            }
+            
+            const formData = {
+                fullname: currentFullname,
+                mobile: currentMobile,
+                email: currentEmail
+            };
+            
+            fetch('/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.require_otp) {
+                    sendOTP();
+                } else {
+                    alert(data.message);
+                }
+            });
+        });
+        
+        function sendOTP() {
+            fetch('/send-otp', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    mobile: currentMobile,
+                    email: currentEmail
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show OTP modal
+                    document.getElementById('otpModal').classList.add('active');
+                    document.getElementById('userEmail').textContent = currentEmail;
+                    startCountdown();
+                    
+                    // Show email delivery status
+                    if (!data.email_sent) {
+                        document.getElementById('manualOtpWrapper').style.display = 'block';
+                        
+                        // Show detailed error information if available
+                        if (data.error_details) {
+                            document.getElementById('emailErrorDetails').style.display = 'block';
+                            document.getElementById('errorMessage').textContent = data.error_details;
+                        }
+                    }
+                    
+                    // Clear any previously filled OTP inputs
+                    otpInputs.forEach(input => {
+                        input.value = '';
+                    });
+                    
+                    // Focus on the first input field for better user experience
+                    otpInputs[0].focus();
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+        
+        document.getElementById('resendOTP').addEventListener('click', function() {
+            sendOTP();
+        });
+        
+        document.getElementById('verifyOTP').addEventListener('click', function() {
+            const otpValue = otpInputs.map(input => input.value).join('');
+            
+            fetch('/verify-otp', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    mobile: currentMobile,
+                    fullname: currentFullname,
+                    email: currentEmail,
+                    otp: otpValue
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = '/home';
+                } else {
+                    alert(data.message);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

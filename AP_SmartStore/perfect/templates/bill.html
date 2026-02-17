@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bill - AP Smart Store</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="bill-container">
+        <div class="bill-header">
+            <h2>AP Smart Store</h2>
+            <div class="company-details">
+                <p> Mahalunge balewadi, baner</p>
+                <p>Phone: +91 1234567890</p>
+                <p>Email: contact@shitolegrocery.com</p>
+                <p>GST No: XXXXXXXXXXXX</p>
+            </div>
+        </div>
+
+        <div class="bill-info">
+            <div class="bill-date">
+                <p>Date: {{ date }}</p>
+                <p>Time: {{ time }}</p>
+            </div>
+            <div class="bill-number">
+                <p>Bill No: {{ bill_number }}</p>
+            </div>
+        </div>
+
+        <table class="bill-items">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>MRP</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td class="qty">{{ item.quantity }}</td>
+                    <td class="price">₹{{ "%.2f"|format(item.price) }}</td>
+                    <td class="price">₹{{ "%.2f"|format(item.total) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="bill-summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>₹{{ "%.2f"|format(subtotal) }}</span>
+            </div>
+            <div class="summary-row delivery-charge">
+                <span>Delivery Charge:</span>
+                <span>₹{{ "%.2f"|format(delivery_charge) }}</span>
+            </div>
+            <div class="summary-row total">
+                <span>Total:</span>
+                <span>₹{{ "%.2f"|format(total) }}</span>
+            </div>
+        </div>
+
+        <div class="bill-footer">
+            <p>Thank you for shopping with us!</p>
+            <p>Please visit again</p>
+        </div>
+
+        <button class="print-bill no-print" onclick="window.print()">Print Bill</button>
+    </div>
+
+    <script>
+        // Auto-print when page loads
+        window.onload = function() {
+            // Uncomment the line below if you want automatic printing
+            // window.print();
+        };
+    </script>
+</body>
+</html> 

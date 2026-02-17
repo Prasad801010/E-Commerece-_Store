@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Fresh Market</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="main-header">
+        <nav class="navbar">
+            <div class="nav-brand">AP Smart  Store</div>
+            <div class="nav-search">
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="Search products...">
+                    <button type="button" id="searchButton">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="nav-menu">
+                <span class="user-name">Welcome, {{ user.fullname }}</span>
+                <button id="cartBtn" class="cart-btn">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="cart-count">{{ cart_count }}</span>
+                </button>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <h2>Categories</h2>
+            <ul class="category-list">
+                <li><a href="#" class="active">All Products</a></li>
+                <li><a href="#">Fruits & vegitable</a></li>
+                <li><a href="#">Breakfast & Dairy</a></li>
+                <li><a href="#">Personal Care</a></li>
+                <li><a href="#">Grocery</a>
+                <li><a href="#">Choclates</a></li>
+                <li><a href="#">Pharma & Welleness</a></li>
+                
+                    
+            </ul>
+        </aside>
+
+        <main class="content">
+            <div class="products-grid">
+                {% for product in products %}
+                <div class="product-card" data-product-id="{{ product[0] }}" data-stock="{{ product[5] }}">
+                    <img src="{{ url_for('static', filename='images/' + product[4]) }}" alt="{{ product[1] }}">
+                    <div class="product-details">
+                        <h3 class="product-name">{{ product[1] }}</h3>
+                        <p class="product-price">₹{{ "%.2f"|format(product[2]) }}</p>
+                        <p class="stock-info">Stock: {{ product[5] }}</p>
+                        <button class="add-to-cart">Add to Cart</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </main>
+
+        <!-- Cart Sidebar -->
+        <div class="cart-sidebar" id="cartSidebar">
+            <div class="cart-header">
+                <h2><i class="fas fa-shopping-cart"></i> Your Cart</h2>
+                <button class="close-cart" onclick="toggleCart()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="cart-items" id="cartItems">
+                <!-- Cart items will be added here dynamically -->
+            </div>
+            <div class="cart-footer">
+                <div class="cart-total">
+                    <span>Total:</span>
+                    <span id="cartTotal">₹0.00</span>
+                </div>
+                <button class="checkout-btn" onclick="checkout()">
+                    <i class="fas fa-check"></i> Checkout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="payment-modal" id="paymentModal">
+        <div class="payment-content">
+            <div class="payment-header">
+                <h2>Scan & Pay</h2>
+                <button class="close-payment" id="closePayment">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="payment-body">
+                <div class="qr-container">
+                    <img id="paymentQrCode" src="" alt="Payment QR Code">
+                </div>
+                <div class="payment-details">
+                    <div class="payment-row">
+                        <span>Amount:</span>
+                        <span id="paymentAmount">₹0.00</span>
+                    </div>
+                    <div class="payment-row">
+                        <span>UPI ID:</span>
+                        <span id="paymentUpiId"></span>
+                    </div>
+                    <div class="payment-row">
+                        <span>Merchant:</span>
+                        <span id="paymentMerchant"></span>
+                    </div>
+                </div>
+                <p class="payment-instruction">Scan this QR code with any UPI app to make payment</p>
+                <button id="confirmPayment" class="confirm-payment-btn">
+                    <i class="fas fa-check-circle"></i> I've Made the Payment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Payment Modal Styles */
+        .payment-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .payment-modal.active {
+            display: flex;
+        }
+        
+        .payment-content {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            width: 450px;
+            max-width: 90%;
+        }
+        
+        .payment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .payment-header h2 {
+            margin: 0;
+            color: #333;
+        }
+        
+        .close-payment {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .payment-body {
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .qr-container {
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 20px;
+            background-color: #f9f9f9;
+        }
+        
+        .qr-container img {
+            max-width: 200px;
+        }
+        
+        .payment-details {
+            margin-bottom: 20px;
+        }
+        
+        .payment-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .payment-instruction {
+            margin: 15px 0;
+            color: #666;
+        }
+        
+        .confirm-payment-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+        
+        .confirm-payment-btn:hover {
+            background-color: #45a049;
+        }
+
+        /* Product image styles */
+        .product-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: contain;
+            background-color: #f9f9f9;
+            border-radius: 8px 8px 0 0;
+            border-bottom: 1px solid #eee;
+            display: block;
+        }
+    </style>
+
+    <script>
+        let cart = [];
+        const cartSidebar = document.getElementById('cartSidebar');
+        const cartCount = document.querySelector('.cart-count');
+        const cartItems = document.getElementById('cartItems');
+
+        function toggleCart() {
+            cartSidebar.classList.toggle('active');
+            if (cartSidebar.classList.contains('active')) {
+                updateCartDisplay();
+            }
+        }
+
+        document.getElementById('cartBtn').addEventListener('click', toggleCart);
+
+        // Add click event listeners to all "Add to Cart" buttons
+        document.querySelectorAll('.add-to-cart').forEach(button => {
+            button.addEventListener('click', function(e) {
+                const productCard = e.target.closest('.product-card');
+                const productId = productCard.dataset.productId;
+                addToCart(productId);
+            });
+        });
+
+        function addToCart(productId) {
+            fetch('/add_to_cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity: 1
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update cart count
+                    cartCount.textContent = data.cart_count;
+                    
+                    // Show cart sidebar
+                    cartSidebar.classList.add('active');
+                    
+                    // Update cart display
+                    updateCartDisplay();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to add item to cart');
+            });
+        }
+
+        function updateCartDisplay() {
+            fetch('/cart', {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                cartItems.innerHTML = '';
+                let total = 0;
+
+                data.cart.forEach(item => {
+                    total += item.price * item.quantity;
+                    cartItems.innerHTML += `
+                        <div class="cart-item" data-product-id="${item.id}">
+                            <div class="item-info">
+                                <h4>${item.name}</h4>
+                                <p>₹${item.price.toFixed(2)} × ${item.quantity}</p>
+                            </div>
+                            <div class="item-total">
+                                ₹${(item.price * item.quantity).toFixed(2)}
+                            </div>
+                            <div class="item-controls">
+                                <button class="quantity-btn minus" onclick="updateQuantity(${item.id}, ${item.quantity - 1})">-</button>
+                                <span class="quantity">${item.quantity}</span>
+                                <button class="quantity-btn plus" onclick="updateQuantity(${item.id}, ${item.quantity + 1})">+</button>
+                                <button class="remove-item" onclick="updateQuantity(${item.id}, 0)">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('cartTotal').textContent = `₹${total.toFixed(2)}`;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to update cart display');
+            });
+        }
+
+        function updateQuantity(productId, quantity) {
+            fetch('/update_cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity: quantity
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    cartCount.textContent = data.cart_count;
+                    updateCartDisplay();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to update cart');
+            });
+        }
+
+        function checkout() {
+            if (!confirm('Proceed to checkout?')) {
+                return;
+            }
+            
+            fetch('/checkout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.payment_required) {
+                        // Show payment QR code
+                        showPaymentModal(data.payment_data);
+                    } else {
+                        // Redirect to bill page directly
+                        window.location.href = data.redirect_url;
+                    }
+                } else {
+                    alert('Failed to process checkout: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred during checkout. Please try again.');
+            });
+        }
+
+        function showPaymentModal(paymentData) {
+            // Set payment QR code
+            document.getElementById('paymentQrCode').src = `data:image/png;base64,${paymentData.qr_code}`;
+            
+            // Set payment details
+            document.getElementById('paymentAmount').textContent = `₹${paymentData.amount.toFixed(2)}`;
+            document.getElementById('paymentUpiId').textContent = paymentData.upi_id;
+            document.getElementById('paymentMerchant').textContent = paymentData.merchant_name;
+            
+            // Show payment modal
+            document.getElementById('paymentModal').classList.add('active');
+        }
+
+        document.getElementById('closePayment').addEventListener('click', function() {
+            document.getElementById('paymentModal').classList.remove('active');
+        });
+
+        document.getElementById('confirmPayment').addEventListener('click', function() {
+            fetch('/confirm-payment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Clear cart display
+                    cartItems.innerHTML = '';
+                    document.getElementById('cartTotal').textContent = '₹0.00';
+                    cartCount.textContent = '0';
+                    cartSidebar.classList.remove('active');
+                    
+                    // Close payment modal
+                    document.getElementById('paymentModal').classList.remove('active');
+                    
+                    // Redirect to bill page
+                    window.location.href = data.redirect_url;
+                } else {
+                    alert('Failed to confirm payment: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while confirming payment. Please try again.');
+            });
+        });
+
+        // Add product IDs to product cards
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.product-card').forEach(card => {
+                const addToCartBtn = card.querySelector('.add-to-cart');
+                const stock = parseInt(card.dataset.stock);
+                if (stock === 0) {
+                    addToCartBtn.disabled = true;
+                    addToCartBtn.textContent = 'Out of Stock';
+                    addToCartBtn.classList.add('out-of-stock');
+                }
+            });
+        });
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const productsGrid = document.querySelector('.products-grid');
+        let searchTimeout;
+
+        function performSearch() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            const productCards = document.querySelectorAll('.product-card');
+            let hasResults = false;
+
+            // Remove existing no-results message if it exists
+            const existingNoResults = document.querySelector('.no-results');
+            if (existingNoResults) {
+                existingNoResults.remove();
+            }
+
+            productCards.forEach(card => {
+                const productName = card.querySelector('.product-name').textContent.toLowerCase();
+                const productPrice = card.querySelector('.product-price').textContent;
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productPrice.includes(searchTerm);
+
+                if (matchesSearch) {
+                    card.classList.remove('hidden');
+                    hasResults = true;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            // Show no results message if no products match
+            if (!hasResults) {
+                const noResults = document.createElement('div');
+                noResults.className = 'no-results';
+                noResults.innerHTML = `
+                    <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+                    <p>No products found matching "${searchInput.value}"</p>
+                `;
+                productsGrid.appendChild(noResults);
+            }
+        }
+
+        // Search on input with debounce
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(performSearch, 300);
+        });
+
+        // Search on button click
+        searchButton.addEventListener('click', performSearch);
+
+        // Search on Enter key
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        // Clear search
+        searchInput.addEventListener('search', function() {
+            if (this.value === '') {
+                performSearch();
+            }
+        });
+    </script>
+
+    <script>
+    // Add shadow to header on scroll
+    window.addEventListener('scroll', function() {
+        const header = document.querySelector('.main-header');
+        if (window.scrollY > 10) {
+            header.classList.add('scrolled');
+        } else {
+            header.classList.remove('scrolled');
+        }
+    });
+    </script>
+</body>
+</html>

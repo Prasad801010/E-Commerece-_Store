@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Report - Admin Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header class="admin-header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-chart-line"></i>
+                Sales Report
+            </div>
+            <div class="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <span class="admin-name">Welcome, {{ admin.username }}</span>
+                <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="admin-container">
+        <div class="admin-content">
+            <div class="report-controls">
+                <div class="report-types">
+                    <a href="{{ url_for('admin_sales', type='daily') }}" 
+                       class="report-btn {% if report_type == 'daily' %}active{% endif %}">
+                        <i class="fas fa-calendar-day"></i> Daily
+                    </a>
+                    <a href="{{ url_for('admin_sales', type='monthly') }}"
+                       class="report-btn {% if report_type == 'monthly' %}active{% endif %}">
+                        <i class="fas fa-calendar-alt"></i> Monthly
+                    </a>
+                </div>
+
+                <form id="customDateForm" class="custom-date-form">
+                    <div class="date-inputs">
+                        <div class="form-group">
+                            <label for="start_date">Start Date</label>
+                            <input type="date" id="start_date" name="start_date" 
+                                   value="{{ start_date if start_date else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="end_date">End Date</label>
+                            <input type="date" id="end_date" name="end_date"
+                                   value="{{ end_date if end_date else '' }}">
+                        </div>
+                    </div>
+                    <button type="submit" class="apply-btn">
+                        <i class="fas fa-filter"></i> Apply Filter
+                    </button>
+                </form>
+            </div>
+
+            <div class="sales-summary">
+                <div class="summary-card">
+                    <div class="summary-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="summary-details">
+                        <h3>Total Sales</h3>
+                        <p class="amount">₹{{ "%.2f"|format(total_sales) }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sales-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Quantity Sold</th>
+                            <th>Total Sales</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in sales %}
+                        <tr>
+                            <td>{{ sale[0] }}</td>
+                            <td>{{ sale[1] }}</td>
+                            <td>{{ sale[2] }}</td>
+                            <td>₹{{ "%.2f"|format(sale[3]) }}</td>
+                            <td>{{ sale[4] }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if not sales %}
+                        <tr>
+                            <td colspan="5" class="no-data">No sales data available for this period</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('customDateForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const startDate = document.getElementById('start_date').value;
+            const endDate = document.getElementById('end_date').value;
+            
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                return;
+            }
+            
+            window.location.href = `{{ url_for('admin_sales') }}?type=custom&start_date=${startDate}&end_date=${endDate}`;
+        });
+    </script>
+</body>
+</html> 

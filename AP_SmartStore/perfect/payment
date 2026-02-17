@@ -1,0 +1,26 @@
+
+Based on the application code, the system uses UPI (Unified Payments Interface) for payment processing through QR code generation. Here's how the automatic payment process works:
+
+1. **QR Code Generation**: When a customer checks out, the application automatically generates a UPI payment QR code with the following details:
+   - UPI ID: "8669611056@ptyes"
+   - Merchant Name: "Abhishek Sitaram Shitole"
+   - Transaction Amount: Total cart value plus delivery charge
+   - Reference: A unique bill number
+
+2. **Implementation Details**:
+   - The application uses the `qrcode` Python library to generate the QR code
+   - The payment link format is: `upi://pay?pa={UPI_ID}&pn={MERCHANT_NAME}&am={TOTAL}&cu=INR&tn=Order {BILL_NUMBER}`
+   - QR code is displayed to the customer for scanning with any UPI-enabled payment app
+
+3. **Payment Confirmation**:
+   - Currently, the system uses manual confirmation (user clicks "confirm payment" after completing payment)
+   - There's no automatic payment verification API integration
+
+To implement automatic payment verification, you would need to:
+
+1. Integrate with a payment gateway API that provides webhooks (like Razorpay, PayU, etc.)
+2. Replace the current UPI implementation with the payment gateway's SDK
+3. Configure webhook endpoints to receive payment notifications
+4. Update the database when payment confirmation is received via webhook
+
+This would allow the system to automatically detect when a payment is successful without requiring the customer to manually confirm the payment.
